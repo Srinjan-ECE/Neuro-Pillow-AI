@@ -216,3 +216,50 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# ==========================
+# AI Stroke Detection Pillow
+# ==========================
+
+# Trained Models
+*.pkl
+*.joblib
+*.h5
+*.tflite
+*.onnx
+
+# ML Output
+stroke_ml_output/
+trained_models/
+checkpoints/
+
+# Datasets
+sensor_dataset.csv
+datasets/
+*.xlsx
+
+# Generated Plots
+*.png
+*.jpg
+*.jpeg
+
+# Secrets & Credentials
+users.txt
+passwords*.txt
+.env
+
+# Firebase / Cloud Credentials
+google-services.json
+firebase-adminsdk*.json
+serviceAccountKey.json
+
+# ESP32 Build Files
+*.bin
+*.elf
+
+# IDE Files
+.vscode/
+.idea/
+
+# OS Files
+.DS_Store
+Thumbs.db
