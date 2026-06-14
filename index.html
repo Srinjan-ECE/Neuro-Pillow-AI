@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeuroPillow AI — Stroke Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020b18;
+  --bg2: #040f1f;
+  --panel: rgba(6,20,40,0.85);
+  --panel2: rgba(8,28,56,0.7);
+  --border: rgba(0,200,255,0.12);
+  --border2: rgba(0,200,255,0.25);
+  --cyan: #00c8ff;
+  --cyan2: #00e5ff;
+  --teal: #00ffcc;
+  --red: #ff3a5c;
+  --red2: #ff6b6b;
+  --orange: #ff7a00;
+  --yellow: #ffd600;
+  --green: #00ff9f;
+  --purple: #a855f7;
+  --text: #e8f4ff;
+  --text2: #7aa7c7;
+  --text3: #4a7a9b;
+  --safe: #00ff9f;
+  --warn: #ffd600;
+  --danger: #ff3a5c;
+  --r: 12px;
+  --r2: 20px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+
+/* === ANIMATED BG === */
+.bg-mesh{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.bg-mesh::before{content:'';position:absolute;inset:0;background:
+  radial-gradient(ellipse 80% 60% at 20% 10%,rgba(0,200,255,0.07) 0%,transparent 60%),
+  radial-gradient(ellipse 60% 80% at 80% 80%,rgba(168,85,247,0.06) 0%,transparent 60%),
+  radial-gradient(ellipse 40% 40% at 50% 50%,rgba(0,255,156,0.04) 0%,transparent 60%);}
+.grid-lines{position:absolute;inset:0;background-image:linear-gradient(rgba(0,200,255,0.03) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,0.03) 1px,transparent 1px);background-size:40px 40px;}
+.pulse-ring{position:absolute;border-radius:50%;border:1px solid rgba(0,200,255,0.1);animation:pulseRing 6s ease-in-out infinite;}
+.pulse-ring:nth-child(1){width:600px;height:600px;top:-200px;left:-200px;animation-delay:0s;}
+.pulse-ring:nth-child(2){width:400px;height:400px;bottom:-100px;right:-100px;animation-delay:2s;}
+.pulse-ring:nth-child(3){width:300px;height:300px;top:40%;right:10%;animation-delay:4s;}
+@keyframes pulseRing{0%,100%{transform:scale(1);opacity:0.4}50%{transform:scale(1.1);opacity:0.15}}
+
+/* === NAV === */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 32px;background:rgba(2,11,24,0.9);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);}
+.nav-logo{display:flex;align-items:center;gap:10px}
+.nav-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--cyan),var(--teal));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.nav-logo-text{font-family:'Syne',sans-serif;font-weight:800;font-size:18px;background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.nav-links{display:flex;gap:4px}
+.nav-btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;transition:all .2s;background:transparent;color:var(--text2);}
+.nav-btn:hover,.nav-btn.active{background:rgba(0,200,255,0.1);color:var(--cyan);}
+.nav-status{display:flex;align-items:center;gap:8px;font-size:13px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green);animation:blink 2s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.4}}
+
+/* === PAGES === */
+.page{display:none;padding:90px 24px 40px;max-width:1400px;margin:0 auto;position:relative;z-index:1;}
+.page.active{display:block}
+
+/* === DASHBOARD PAGE === */
+.dash-header{margin-bottom:28px}
+.dash-title{font-family:'Syne',sans-serif;font-weight:800;font-size:32px;background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent;line-height:1.1}
+.dash-sub{color:var(--text2);font-size:15px;margin-top:6px}
+.patient-bar{display:flex;align-items:center;gap:16px;padding:16px 20px;background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);margin-bottom:24px;backdrop-filter:blur(12px);}
+.patient-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.patient-info h3{font-family:'Syne',sans-serif;font-weight:700;font-size:17px}
+.patient-info p{font-size:13px;color:var(--text2)}
+.patient-badges{display:flex;gap:8px;margin-left:auto;}
+.badge{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;border:1px solid}
+.badge-safe{background:rgba(0,255,159,0.1);color:var(--safe);border-color:rgba(0,255,159,0.2)}
+.badge-info{background:rgba(0,200,255,0.1);color:var(--cyan);border-color:rgba(0,200,255,0.2)}
+.badge-warn{background:rgba(255,214,0,0.1);color:var(--warn);border-color:rgba(255,214,0,0.2)}
+.badge-danger{background:rgba(255,58,92,0.15);color:var(--danger);border-color:rgba(255,58,92,0.3);animation:dangerPulse 1s infinite}
+@keyframes dangerPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,58,92,0.4)}50%{box-shadow:0 0 0 6px rgba(255,58,92,0)}}
+
+/* VITALS GRID */
+.vitals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+@media(max-width:900px){.vitals-grid{grid-template-columns:1fr 1fr}}
+.vital-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;position:relative;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s;backdrop-filter:blur(12px);}
+.vital-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+.vital-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--card-color1,rgba(0,200,255,0.03)),var(--card-color2,transparent));pointer-events:none;}
+.vital-icon{font-size:22px;margin-bottom:10px}
+.vital-label{font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px}
+.vital-value{font-family:'Syne',sans-serif;font-weight:800;font-size:34px;line-height:1;margin-bottom:4px}
+.vital-unit{font-size:13px;color:var(--text2)}
+.vital-status{position:absolute;top:16px;right:16px;width:10px;height:10px;border-radius:50%;}
+.vital-sparkline{margin-top:12px;height:40px;position:relative;overflow:hidden}
+.vital-sparkline canvas{width:100%;height:100%}
+.vital-trend{font-size:12px;color:var(--text2);margin-top:6px;display:flex;align-items:center;gap:4px}
+
+/* big charts row */
+.charts-row{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px}
+.chart-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px);}
+.chart-title{font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.chart-title span{font-size:11px;background:rgba(0,200,255,0.1);color:var(--cyan);padding:3px 8px;border-radius:20px;font-weight:500;font-family:'DM Sans',sans-serif;}
+.ecg-canvas{width:100%;height:100px;display:block}
+.spo2-chart{width:100%;height:100px}
+
+/* AI Risk Panel */
+.ai-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:20px;backdrop-filter:blur(12px);}
+.ai-header{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.ai-brain{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--purple),var(--cyan));display:flex;align-items:center;justify-content:center;font-size:22px;}
+.risk-meter{flex:1}
+.risk-label{font-size:13px;color:var(--text2);margin-bottom:8px;display:flex;justify-content:space-between}
+.risk-bar{height:12px;background:rgba(255,255,255,0.07);border-radius:20px;overflow:hidden}
+.risk-fill{height:100%;border-radius:20px;transition:width 1s ease;background:linear-gradient(90deg,var(--green),var(--warn),var(--danger))}
+.ai-factors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.factor-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:12px;text-align:center}
+.factor-val{font-family:'Syne',sans-serif;font-weight:700;font-size:20px}
+.factor-name{font-size:11px;color:var(--text3);margin-top:4px}
+
+/* Bottom row */
+.bottom-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px}
+.log-panel{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px);}
+.log-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.log-item:last-child{border:none}
+.log-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.log-time{color:var(--text3);font-family:'JetBrains Mono',monospace;font-size:11px;min-width:55px}
+
+/* EMERGENCY PAGE */
+.emergency-hero{text-align:center;padding:20px 0 30px;position:relative}
+.emer-title{font-family:'Syne',sans-serif;font-weight:800;font-size:36px;background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.emer-sub{color:var(--text2);margin-top:8px}
+.alert-status-box{background:rgba(255,58,92,0.08);border:1px solid rgba(255,58,92,0.3);border-radius:var(--r2);padding:20px;margin-bottom:24px;display:flex;align-items:center;gap:16px}
+.alert-icon-big{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--orange));display:flex;align-items:center;justify-content:center;font-size:26px;animation:alertPulse 1.5s infinite;flex-shrink:0}
+@keyframes alertPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,58,92,0.5)}70%{box-shadow:0 0 0 20px rgba(255,58,92,0)}}
+.alert-info h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:700}
+.alert-info p{color:var(--text2);font-size:14px;margin-top:4px}
+.alert-time{margin-left:auto;text-align:right}
+.alert-timer{font-family:'JetBrains Mono',monospace;font-size:32px;font-weight:700;color:var(--red)}
+.alert-timer-label{font-size:12px;color:var(--text2)}
+
+.contacts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.contact-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px);}
+.contact-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.contact-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.contact-name{font-family:'Syne',sans-serif;font-weight:700;font-size:16px}
+.contact-role{font-size:12px;color:var(--text2)}
+.contact-number{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--cyan);margin-bottom:12px}
+.contact-btns{display:flex;gap:8px}
+.btn{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;transition:all .2s}
+.btn-call{background:linear-gradient(135deg,var(--green),var(--cyan));color:#000;flex:1}
+.btn-sms{background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid var(--border2);flex:1}
+.btn-call:hover{transform:scale(1.03);box-shadow:0 0 20px rgba(0,255,159,0.3)}
+.btn-danger{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;padding:14px 28px;font-size:15px;border-radius:12px;font-weight:600}
+.btn-danger:hover{transform:scale(1.04);box-shadow:0 0 30px rgba(255,58,92,0.4)}
+.btn-primary{background:linear-gradient(135deg,var(--cyan),var(--teal));color:#000;padding:10px 20px;border-radius:10px;font-weight:600}
+.btn-primary:hover{transform:scale(1.03);box-shadow:0 0 20px rgba(0,200,255,0.3)}
+.btn-outline{background:transparent;color:var(--cyan);border:1px solid var(--border2);padding:10px 20px;border-radius:10px}
+
+.vital-alert-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:24px}
+.val-strip{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px;text-align:center;backdrop-filter:blur(12px);}
+.val-strip.danger{border-color:rgba(255,58,92,0.4);background:rgba(255,58,92,0.07);animation:dangerPulse 1.5s infinite}
+.val-strip.warn{border-color:rgba(255,214,0,0.4);background:rgba(255,214,0,0.07)}
+.vs-val{font-family:'Syne',sans-serif;font-weight:800;font-size:24px}
+.vs-label{font-size:11px;color:var(--text2);margin-top:4px}
+
+.notif-log{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px)}
+.notif-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.notif-item:last-child{border:none}
+.notif-badge{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600;flex-shrink:0;margin-top:2px}
+.notif-text{font-size:13px;line-height:1.5}
+.notif-time{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text3);margin-top:3px}
+
+/* HOSPITAL PAGE */
+.hosp-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap}
+.filter-btn{padding:8px 16px;border-radius:20px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer;font-size:13px;transition:all .2s}
+.filter-btn.active,.filter-btn:hover{background:rgba(0,200,255,0.1);color:var(--cyan);border-color:var(--border2)}
+.hosp-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:24px}
+.hosp-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px);transition:all .2s}
+.hosp-card:hover{border-color:var(--border2);transform:translateY(-2px)}
+.hosp-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:12px}
+.hosp-name{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:4px}
+.hosp-addr{font-size:12px;color:var(--text2)}
+.hosp-type{padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.type-govt{background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid rgba(0,200,255,0.2)}
+.type-pvt{background:rgba(168,85,247,0.1);color:var(--purple);border:1px solid rgba(168,85,247,0.2)}
+.hosp-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.hosp-stat{background:rgba(255,255,255,0.03);border-radius:8px;padding:8px;text-align:center}
+.hs-val{font-family:'Syne',sans-serif;font-weight:700;font-size:18px}
+.hs-label{font-size:10px;color:var(--text3);margin-top:2px}
+.hs-val.good{color:var(--green)}
+.hs-val.warn{color:var(--warn)}
+.hs-val.bad{color:var(--red)}
+.hosp-dist{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);margin-bottom:12px}
+.hosp-btns{display:flex;gap:8px}
+.btn-dispatch{background:linear-gradient(135deg,var(--red),var(--orange));color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;flex:1;cursor:pointer;border:none;transition:all .2s}
+.btn-dispatch:hover{transform:scale(1.03);box-shadow:0 0 20px rgba(255,58,92,0.3)}
+.btn-route{background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid var(--border2);padding:10px 18px;border-radius:10px;font-size:13px;cursor:pointer;transition:all .2s}
+.btn-route:hover{background:rgba(0,200,255,0.2)}
+
+.ambulance-section{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:24px;margin-bottom:20px;backdrop-filter:blur(12px);}
+.amb-title{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.amb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.amb-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:12px;padding:16px}
+.amb-id{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--text3);margin-bottom:6px}
+.amb-status{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin-bottom:8px}
+.amb-dot{width:8px;height:8px;border-radius:50%}
+.amb-eta{font-size:12px;color:var(--text2);margin-bottom:12px}
+.amb-btn{width:100%;padding:8px;border-radius:8px;border:none;cursor:pointer;font-size:13px;font-weight:600;transition:all .2s}
+.amb-available{background:linear-gradient(135deg,var(--green),var(--cyan));color:#000}
+.amb-busy{background:rgba(255,214,0,0.1);color:var(--warn);border:1px solid rgba(255,214,0,0.2);cursor:not-allowed}
+
+/* ANALYTICS PAGE */
+.analytics-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-bottom:20px}
+.analytics-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:20px;backdrop-filter:blur(12px);}
+.trend-chart{width:100%;height:140px}
+.sleep-phases{display:flex;height:40px;border-radius:8px;overflow:hidden;gap:2px;margin-top:12px}
+.sleep-phase{display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;transition:flex .5s}
+.phase-deep{background:rgba(168,85,247,0.6);color:#fff}
+.phase-light{background:rgba(0,200,255,0.5);color:#fff}
+.phase-rem{background:rgba(0,255,159,0.5);color:#000}
+.phase-awake{background:rgba(255,214,0,0.5);color:#000}
+.stat-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
+.stat-row:last-child{border:none}
+.stat-name{color:var(--text2)}
+.stat-val{font-weight:600;font-family:'JetBrains Mono',monospace}
+
+/* SETTINGS PAGE */
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.settings-card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r2);padding:24px;backdrop-filter:blur(12px);}
+.settings-title{font-family:'Syne',sans-serif;font-weight:700;font-size:16px;margin-bottom:20px;display:flex;align-items:center;gap:8px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-child{border:none}
+.setting-label{font-size:14px}
+.setting-desc{font-size:12px;color:var(--text2);margin-top:2px}
+.toggle{width:44px;height:24px;border-radius:12px;background:var(--border);cursor:pointer;position:relative;transition:background .3s;flex-shrink:0;border:none}
+.toggle.on{background:linear-gradient(90deg,var(--cyan),var(--teal))}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .3s;box-shadow:0 1px 4px rgba(0,0,0,0.3)}
+.toggle.on::after{left:23px}
+.threshold-row{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border)}
+.threshold-input{background:rgba(0,200,255,0.05);border:1px solid var(--border);border-radius:8px;padding:6px 12px;color:var(--text);font-family:'JetBrains Mono',monospace;font-size:14px;width:90px;text-align:center}
+.threshold-input:focus{outline:none;border-color:var(--cyan)}
+
+/* MAP placeholder */
+.map-container{background:var(--panel2);border:1px solid var(--border);border-radius:var(--r2);height:200px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;position:relative;overflow:hidden;backdrop-filter:blur(12px);}
+.map-overlay{position:absolute;inset:0;background:
+  radial-gradient(ellipse at 30% 40%, rgba(0,200,255,0.15) 0%, transparent 50%),
+  radial-gradient(ellipse at 70% 60%, rgba(168,85,247,0.1) 0%, transparent 50%);}
+.map-pin{position:absolute;font-size:20px;filter:drop-shadow(0 0 8px rgba(255,58,92,0.8))}
+.map-pin.you{font-size:16px;filter:drop-shadow(0 0 8px rgba(0,200,255,0.8))}
+.map-label{background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:3px 8px;font-size:10px;position:absolute;white-space:nowrap}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;z-index:999;background:var(--panel);border:1px solid var(--border2);border-radius:12px;padding:14px 20px;display:flex;align-items:center;gap:12px;backdrop-filter:blur(20px);box-shadow:0 8px 32px rgba(0,0,0,0.3);transform:translateX(120%);transition:transform .4s cubic-bezier(0.34,1.56,0.64,1);max-width:360px}
+.toast.show{transform:translateX(0)}
+.toast.danger{border-color:rgba(255,58,92,0.4)}
+.toast.success{border-color:rgba(0,255,159,0.3)}
+.toast-icon{font-size:22px;flex-shrink:0}
+.toast-title{font-weight:600;font-size:14px}
+.toast-msg{font-size:12px;color:var(--text2);margin-top:2px}
+
+/* Misc */
+.section-title{font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.section-title::after{content:'';flex:1;height:1px;background:var(--border);margin-left:8px}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.pill-cyan{background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid rgba(0,200,255,0.2)}
+.pill-green{background:rgba(0,255,159,0.1);color:var(--green);border:1px solid rgba(0,255,159,0.2)}
+.pill-red{background:rgba(255,58,92,0.1);color:var(--red);border:1px solid rgba(255,58,92,0.2)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:var(--r2);padding:28px;width:100%;max-width:500px;transform:scale(0.9);transition:transform .3s;position:relative}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:20px;margin-bottom:8px}
+.modal-sub{color:var(--text2);font-size:14px;margin-bottom:20px}
+.modal-close{position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.05);border:none;color:var(--text2);width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;transition:all .2s}
+.modal-close:hover{background:rgba(255,255,255,0.1);color:var(--text)}
+.dispatch-steps{display:flex;flex-direction:column;gap:10px}
+.dispatch-step{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;font-size:14px}
+.dispatch-step.done{background:rgba(0,255,159,0.07);border:1px solid rgba(0,255,159,0.15);color:var(--green)}
+.dispatch-step.active{background:rgba(0,200,255,0.07);border:1px solid rgba(0,200,255,0.2);color:var(--cyan)}
+.dispatch-step.pending{background:rgba(255,255,255,0.02);border:1px solid var(--border);color:var(--text3)}
+.step-icon{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.page.active>*{animation:fadeIn .4s ease both}
+.page.active>*:nth-child(2){animation-delay:.05s}
+.page.active>*:nth-child(3){animation-delay:.1s}
+.page.active>*:nth-child(4){animation-delay:.15s}
+.page.active>*:nth-child(5){animation-delay:.2s}
+
+.scrollbar-thin{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+</style>
+</head>
+<body>
+
+<div class="bg-mesh">
+  <div class="grid-lines"></div>
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+  <div class="pulse-ring"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <div class="nav-logo-icon">🧠</div>
+    <span class="nav-logo-text">NeuroPillow AI</span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-btn active" onclick="showPage('dashboard')">📊 Dashboard</button>
+    <button class="nav-btn" onclick="showPage('emergency')">🚨 Emergency</button>
+    <button class="nav-btn" onclick="showPage('hospitals')">🏥 Hospitals</button>
+    <button class="nav-btn" onclick="showPage('analytics')">📈 Analytics</button>
+    <button class="nav-btn" onclick="showPage('settings')">⚙️ Settings</button>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    <span style="color:var(--text2);font-size:13px">Pillow Active</span>
+    <span style="margin-left:8px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--cyan)" id="clock">--:--:--</span>
+  </div>
+</nav>
+
+<!-- ========== DASHBOARD ========== -->
+<div class="page active" id="page-dashboard">
+  <div class="dash-header">
+    <div class="dash-title">Health Monitoring Dashboard</div>
+    <div class="dash-sub">Real-time physiological monitoring · AI Stroke Detection · IoT Connected</div>
+  </div>
+
+  <div class="patient-bar">
+    <div class="patient-avatar">👤</div>
+    <div class="patient-info">
+      <h3>Ramesh Kumar, 68</h3>
+      <p>Patient ID: NP-2025-0847 · Admitted: 01 Apr 2026 · Pillow Unit: #PL-04</p>
+    </div>
+    <div class="patient-badges">
+      <span class="badge badge-safe" id="overall-status-badge">✅ All Normal</span>
+      <span class="badge badge-info">🛏 Sleeping</span>
+      <span class="badge badge-info">📡 Connected</span>
+    </div>
+  </div>
+
+  <!-- VITALS -->
+  <div class="vitals-grid">
+    <div class="vital-card" style="--card-color1:rgba(255,58,92,0.05)">
+      <div class="vital-icon">❤️</div>
+      <div class="vital-label">Heart Rate</div>
+      <div class="vital-value" id="v-hr" style="color:var(--red2)">72</div>
+      <div class="vital-unit">BPM</div>
+      <div class="vital-status" id="vs-hr" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkHR"></canvas></div>
+      <div class="vital-trend" id="vt-hr">↔ Stable · Normal range 60–100</div>
+    </div>
+    <div class="vital-card" style="--card-color1:rgba(0,200,255,0.05)">
+      <div class="vital-icon">🩸</div>
+      <div class="vital-label">SpO₂ (Blood Oxygen)</div>
+      <div class="vital-value" id="v-spo2" style="color:var(--cyan)">98</div>
+      <div class="vital-unit">%</div>
+      <div class="vital-status" id="vs-spo2" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkSPO2"></canvas></div>
+      <div class="vital-trend" id="vt-spo2">↔ Stable · Normal ≥ 95%</div>
+    </div>
+    <div class="vital-card" style="--card-color1:rgba(0,255,159,0.04)">
+      <div class="vital-icon">🌬️</div>
+      <div class="vital-label">Breathing Rate</div>
+      <div class="vital-value" id="v-br" style="color:var(--teal)">16</div>
+      <div class="vital-unit">breaths/min</div>
+      <div class="vital-status" id="vs-br" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkBR"></canvas></div>
+      <div class="vital-trend" id="vt-br">↔ Stable · Normal 12–20</div>
+    </div>
+    <div class="vital-card" style="--card-color1:rgba(255,122,0,0.04)">
+      <div class="vital-icon">🧭</div>
+      <div class="vital-label">Head Movement</div>
+      <div class="vital-value" id="v-mv" style="color:var(--orange)">0.2</div>
+      <div class="vital-unit">g (accel)</div>
+      <div class="vital-status" id="vs-mv" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkMV"></canvas></div>
+      <div class="vital-trend" id="vt-mv">↔ Minimal · Normal &lt; 0.5g</div>
+    </div>
+    <div class="vital-card" style="--card-color1:rgba(255,214,0,0.04)">
+      <div class="vital-icon">🌡️</div>
+      <div class="vital-label">Body Temperature</div>
+      <div class="vital-value" id="v-temp" style="color:var(--yellow)">36.8</div>
+      <div class="vital-unit">°C</div>
+      <div class="vital-status" id="vs-temp" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkTEMP"></canvas></div>
+      <div class="vital-trend" id="vt-temp">↔ Normal · Range 36.1–37.2°C</div>
+    </div>
+    <div class="vital-card" style="--card-color1:rgba(168,85,247,0.05)">
+      <div class="vital-icon">📳</div>
+      <div class="vital-label">Body Tremors</div>
+      <div class="vital-value" id="v-tr" style="color:var(--purple)">0.01</div>
+      <div class="vital-unit">g (vibration)</div>
+      <div class="vital-status" id="vs-tr" style="background:var(--green);box-shadow:0 0 6px var(--green)"></div>
+      <div class="vital-sparkline"><canvas id="sparkTR"></canvas></div>
+      <div class="vital-trend" id="vt-tr">↔ Negligible · Normal &lt; 0.1g</div>
+    </div>
+  </div>
+
+  <!-- ECG + SPO2 -->
+  <div class="charts-row">
+    <div class="chart-panel">
+      <div class="chart-title">ECG Waveform <span>LIVE</span></div>
+      <canvas id="ecgCanvas" class="ecg-canvas"></canvas>
+    </div>
+    <div class="chart-panel">
+      <div class="chart-title">SpO₂ Pleth <span>LIVE</span></div>
+      <canvas id="plethCanvas" class="spo2-chart"></canvas>
+    </div>
+  </div>
+
+  <!-- AI RISK -->
+  <div class="ai-panel">
+    <div class="ai-header">
+      <div class="ai-brain">🤖</div>
+      <div style="flex:1">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:16px">AI Stroke Risk Assessment</div>
+        <div style="font-size:13px;color:var(--text2);margin-top:4px">TensorFlow Lite model · Updated every 30s</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--green)" id="risk-pct">12%</div>
+        <div style="font-size:12px;color:var(--text2)">Stroke Risk Score</div>
+      </div>
+    </div>
+    <div class="risk-meter">
+      <div class="risk-label">
+        <span>Risk Level: <span id="risk-label-text" style="color:var(--green)">LOW</span></span>
+        <span style="font-size:12px;color:var(--text3)">Threshold: 60% → Alert</span>
+      </div>
+      <div class="risk-bar"><div class="risk-fill" id="risk-fill" style="width:12%"></div></div>
+    </div>
+    <div style="margin-top:16px">
+    <div class="ai-factors">
+      <div class="factor-card">
+        <div class="factor-val" id="f-hr" style="color:var(--green)">Normal</div>
+        <div class="factor-name">Heart Rhythm</div>
+      </div>
+      <div class="factor-card">
+        <div class="factor-val" id="f-o2" style="color:var(--green)">98%</div>
+        <div class="factor-name">O₂ Saturation</div>
+      </div>
+      <div class="factor-card">
+        <div class="factor-val" id="f-mv" style="color:var(--green)">Low</div>
+        <div class="factor-name">Head Motion</div>
+      </div>
+      <div class="factor-card">
+        <div class="factor-val" id="f-br" style="color:var(--green)">Steady</div>
+        <div class="factor-name">Breathing</div>
+      </div>
+    </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM -->
+  <div class="bottom-row">
+    <div class="log-panel">
+      <div class="chart-title">Event Log</div>
+      <div id="event-log">
+        <div class="log-item"><span class="log-dot" style="background:var(--green)"></span><span class="log-time">02:14:31</span><span>All vitals normal</span></div>
+        <div class="log-item"><span class="log-dot" style="background:var(--cyan)"></span><span class="log-time">01:58:09</span><span>Pillow connected to WiFi</span></div>
+        <div class="log-item"><span class="log-dot" style="background:var(--green)"></span><span class="log-time">01:30:00</span><span>Sleep session started</span></div>
+        <div class="log-item"><span class="log-dot" style="background:var(--cyan)"></span><span class="log-time">00:00:00</span><span>Device initialized</span></div>
+      </div>
+    </div>
+    <div class="log-panel">
+      <div class="chart-title">Pressure Map</div>
+      <canvas id="pressureMap" style="width:100%;height:120px;display:block;border-radius:8px"></canvas>
+      <div style="margin-top:10px;font-size:12px;color:var(--text2)">Head position: <span style="color:var(--cyan)" id="head-pos">Center</span></div>
+      <div style="font-size:12px;color:var(--text2);margin-top:4px">Posture: <span style="color:var(--green)" id="posture-status">Stable · Side sleeping</span></div>
+    </div>
+    <div class="log-panel">
+      <div class="chart-title">Sleep Quality</div>
+      <div style="display:flex;align-items:center;justify-content:center;height:80px">
+        <div style="text-align:center">
+          <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:42px;background:linear-gradient(90deg,var(--cyan),var(--teal));-webkit-background-clip:text;-webkit-text-fill-color:transparent" id="sleep-score">87</div>
+          <div style="font-size:13px;color:var(--text2)">Sleep Score</div>
+        </div>
+      </div>
+      <div class="sleep-phases">
+        <div class="sleep-phase phase-deep" style="flex:2">Deep</div>
+        <div class="sleep-phase phase-light" style="flex:3">Light</div>
+        <div class="sleep-phase phase-rem" style="flex:2">REM</div>
+        <div class="sleep-phase phase-awake" style="flex:1">W</div>
+      </div>
+      <div style="margin-top:10px;display:flex;gap:12px;font-size:11px;flex-wrap:wrap">
+        <span style="color:rgba(168,85,247,0.9)">● Deep 38%</span>
+        <span style="color:rgba(0,200,255,0.9)">● Light 48%</span>
+        <span style="color:rgba(0,255,159,0.9)">● REM 26%</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== EMERGENCY ========== -->
+<div class="page" id="page-emergency">
+  <div class="emergency-hero">
+    <div class="emer-title">🚨 Emergency Response Center</div>
+    <div class="emer-sub">Instant alert dispatch · Caregiver notification · Ambulance coordination</div>
+  </div>
+
+  <div class="alert-status-box" id="alert-box" style="border-color:rgba(0,255,159,0.3);background:rgba(0,255,159,0.05)">
+    <div class="alert-icon-big" style="background:linear-gradient(135deg,var(--green),var(--cyan));animation:none" id="alert-icon">✅</div>
+    <div class="alert-info">
+      <h2 id="alert-title" style="color:var(--green)">All Systems Normal</h2>
+      <p id="alert-desc">Patient vitals are within safe range. No stroke indicators detected.</p>
+    </div>
+    <div class="alert-time">
+      <div class="alert-timer" id="alert-timer" style="color:var(--green)">00:00</div>
+      <div class="alert-timer-label">Time since last alert</div>
+    </div>
+  </div>
+
+  <div class="vital-alert-strip">
+    <div class="val-strip" id="vs1"><div class="vs-val" id="ea-hr" style="color:var(--red2)">72</div><div class="vs-label">Heart Rate BPM</div></div>
+    <div class="val-strip" id="vs2"><div class="vs-val" id="ea-spo2" style="color:var(--cyan)">98%</div><div class="vs-label">SpO₂</div></div>
+    <div class="val-strip" id="vs3"><div class="vs-val" id="ea-br" style="color:var(--teal)">16</div><div class="vs-label">Breaths/min</div></div>
+    <div class="val-strip" id="vs4"><div class="vs-val" id="ea-temp" style="color:var(--yellow)">36.8°C</div><div class="vs-label">Temperature</div></div>
+    <div class="val-strip" id="vs5"><div class="vs-val" id="ea-mv" style="color:var(--orange)">0.2g</div><div class="vs-label">Head Movement</div></div>
+    <div class="val-strip" id="vs6"><div class="vs-val" id="ea-risk" style="color:var(--green)">12%</div><div class="vs-label">AI Risk Score</div></div>
+  </div>
+
+  <div class="section-title">Emergency Contacts</div>
+  <div class="contacts-grid">
+    <div class="contact-card">
+      <div class="contact-top">
+        <div class="contact-avatar" style="background:linear-gradient(135deg,#ff6b6b,#ff3a5c)">👨‍👩‍👦</div>
+        <div>
+          <div class="contact-name">Priya Kumar</div>
+          <div class="contact-role">Daughter · Primary Contact</div>
+        </div>
+        <span class="pill pill-green" style="margin-left:auto">NOTIFIED</span>
+      </div>
+      <div class="contact-number">📞 +91 98765 43210</div>
+      <div class="contact-btns">
+        <button class="btn btn-call" onclick="makeCall('Priya Kumar')">📞 Call Now</button>
+        <button class="btn btn-sms" onclick="sendSMS('Priya Kumar')">💬 SMS Alert</button>
+      </div>
+    </div>
+    <div class="contact-card">
+      <div class="contact-top">
+        <div class="contact-avatar" style="background:linear-gradient(135deg,#4facfe,#00f2fe)">👨‍⚕️</div>
+        <div>
+          <div class="contact-name">Dr. Arjun Bose</div>
+          <div class="contact-role">Neurologist · SSKM Hospital</div>
+        </div>
+        <span class="pill pill-cyan">STANDBY</span>
+      </div>
+      <div class="contact-number">📞 +91 99123 44567</div>
+      <div class="contact-btns">
+        <button class="btn btn-call" onclick="makeCall('Dr. Arjun Bose')">📞 Call Now</button>
+        <button class="btn btn-sms" onclick="sendSMS('Dr. Arjun Bose')">💬 SMS Alert</button>
+      </div>
+    </div>
+    <div class="contact-card">
+      <div class="contact-top">
+        <div class="contact-avatar" style="background:linear-gradient(135deg,#a855f7,#6366f1)">🏠</div>
+        <div>
+          <div class="contact-name">Sunil Dey</div>
+          <div class="contact-role">Home Caregiver</div>
+        </div>
+        <span class="pill pill-cyan">STANDBY</span>
+      </div>
+      <div class="contact-number">📞 +91 90000 12345</div>
+      <div class="contact-btns">
+        <button class="btn btn-call" onclick="makeCall('Sunil Dey')">📞 Call Now</button>
+        <button class="btn btn-sms" onclick="sendSMS('Sunil Dey')">💬 SMS Alert</button>
+      </div>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:12px;margin-bottom:24px">
+    <button class="btn btn-danger" onclick="triggerEmergency()">🚨 TRIGGER EMERGENCY ALERT</button>
+    <button class="btn btn-primary" onclick="showPage('hospitals')">🏥 Find Nearest Hospital</button>
+    <button class="btn btn-outline" onclick="showDispatchModal()">🚑 Dispatch Ambulance</button>
+  </div>
+
+  <div class="notif-log">
+    <div class="chart-title">Notification History</div>
+    <div id="notif-log-list">
+      <div class="notif-item">
+        <span class="notif-badge" style="background:rgba(0,255,159,0.1);color:var(--green);border:1px solid rgba(0,255,159,0.2)">NORMAL</span>
+        <div><div class="notif-text">System check passed. All vitals within safe parameters.</div><div class="notif-time">Today 02:14:31</div></div>
+      </div>
+      <div class="notif-item">
+        <span class="notif-badge" style="background:rgba(0,200,255,0.1);color:var(--cyan);border:1px solid rgba(0,200,255,0.2)">INFO</span>
+        <div><div class="notif-text">NeuroPillow connected to cloud. Monitoring active.</div><div class="notif-time">Today 01:58:09</div></div>
+      </div>
+      <div class="notif-item">
+        <span class="notif-badge" style="background:rgba(255,214,0,0.1);color:var(--warn);border:1px solid rgba(255,214,0,0.2)">WARN</span>
+        <div><div class="notif-text">SpO₂ briefly dipped to 94%. Recovered in 8 seconds. Caregiver notified.</div><div class="notif-time">Yesterday 23:47:12</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== HOSPITALS ========== -->
+<div class="page" id="page-hospitals">
+  <div class="dash-header">
+    <div class="dash-title">🏥 Nearest Hospitals & Ambulance Dispatch</div>
+    <div class="dash-sub">Real-time bed availability · Stroke units · Emergency dispatch</div>
+  </div>
+
+  <div class="hosp-filters">
+    <button class="filter-btn active" onclick="filterHosp(this,'all')">All Hospitals</button>
+    <button class="filter-btn" onclick="filterHosp(this,'govt')">Government</button>
+    <button class="filter-btn" onclick="filterHosp(this,'pvt')">Private</button>
+    <button class="filter-btn" onclick="filterHosp(this,'stroke')">Stroke Units</button>
+    <button class="filter-btn" onclick="filterHosp(this,'beds')">Beds Available</button>
+  </div>
+
+  <div class="map-container">
+    <div class="map-overlay"></div>
+    <canvas id="mapCanvas" style="position:absolute;inset:0;width:100%;height:100%"></canvas>
+    <div style="position:relative;z-index:2;text-align:center;color:var(--text2);font-size:13px">
+      <div style="font-size:28px">🗺️</div>
+      <div>Kolkata, West Bengal · Interactive Map View</div>
+      <div style="font-size:11px;margin-top:4px;color:var(--text3)">Showing 6 hospitals within 10 km radius</div>
+    </div>
+  </div>
+
+  <div class="hosp-grid">
+    <div class="hosp-card" data-type="govt" data-stroke="true">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">SSKM Hospital (PG)</div>
+          <div class="hosp-addr">📍 244 AJC Bose Road, Kolkata · 1.8 km</div>
+        </div>
+        <span class="hosp-type type-govt">GOVT</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-red">🧠 Stroke Unit</span>
+        <span class="pill pill-green">✅ Beds Available</span>
+        <span class="pill pill-cyan">🚑 Ambulance Ready</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val good">12</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val good">3</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val good">2</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~8 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('SSKM Hospital')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+
+    <div class="hosp-card" data-type="pvt" data-stroke="true">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">Apollo Gleneagles Hospital</div>
+          <div class="hosp-addr">📍 58 Canal Circular Rd, Kolkata · 3.2 km</div>
+        </div>
+        <span class="hosp-type type-pvt">PRIVATE</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-red">🧠 Stroke Unit</span>
+        <span class="pill pill-green">✅ Beds Available</span>
+        <span class="pill pill-cyan">🚑 Ambulance Ready</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val good">8</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val good">2</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val good">1</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~12 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('Apollo Gleneagles')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+
+    <div class="hosp-card" data-type="govt">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">RG Kar Medical College</div>
+          <div class="hosp-addr">📍 1 Kshudiram Bose Sarani, Kolkata · 4.1 km</div>
+        </div>
+        <span class="hosp-type type-govt">GOVT</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-cyan">🏥 General</span>
+        <span class="pill pill-green">✅ Beds Available</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val good">24</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val warn">1</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val bad">0</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~15 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('RG Kar Medical')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+
+    <div class="hosp-card" data-type="pvt" data-stroke="true">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">Fortis Hospital Anandapur</div>
+          <div class="hosp-addr">📍 730 EM Bypass, Kolkata · 5.7 km</div>
+        </div>
+        <span class="hosp-type type-pvt">PRIVATE</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-red">🧠 Stroke Unit</span>
+        <span class="pill pill-cyan">Beds Limited</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val warn">3</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val bad">0</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val warn">1</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~18 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('Fortis Anandapur')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+
+    <div class="hosp-card" data-type="govt">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">NRS Medical College</div>
+          <div class="hosp-addr">📍 138 AJC Bose Rd, Kolkata · 2.4 km</div>
+        </div>
+        <span class="hosp-type type-govt">GOVT</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-cyan">🏥 General</span>
+        <span class="pill pill-green">✅ Beds Available</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val good">18</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val good">4</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val bad">0</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~10 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('NRS Medical')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+
+    <div class="hosp-card" data-type="pvt">
+      <div class="hosp-top">
+        <div>
+          <div class="hosp-name">AMRI Hospitals Salt Lake</div>
+          <div class="hosp-addr">📍 JC-16-17, Salt Lake, Kolkata · 7.3 km</div>
+        </div>
+        <span class="hosp-type type-pvt">PRIVATE</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+        <span class="pill pill-cyan">🏥 Multi-specialty</span>
+        <span class="pill pill-green">✅ Beds Available</span>
+      </div>
+      <div class="hosp-stats">
+        <div class="hosp-stat"><div class="hs-val good">15</div><div class="hs-label">Free Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val good">5</div><div class="hs-label">ICU Free</div></div>
+        <div class="hosp-stat"><div class="hs-val warn">1</div><div class="hs-label">Stroke Beds</div></div>
+        <div class="hosp-stat"><div class="hs-val">~22 min</div><div class="hs-label">ETA</div></div>
+      </div>
+      <div class="hosp-btns">
+        <button class="btn-dispatch" onclick="dispatchAmbulance('AMRI Salt Lake')">🚑 Dispatch Ambulance</button>
+        <button class="btn-route">🗺 Route</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ambulance-section">
+    <div class="amb-title">🚑 Ambulance Fleet Status <span class="pill pill-green">Live Tracking</span></div>
+    <div class="amb-grid">
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-001</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--green)"></div>Available</div>
+        <div class="amb-eta">📍 2.1 km away · ETA: ~6 min</div>
+        <button class="amb-btn amb-available" onclick="dispatchUnit('AMB-KOL-001')">Dispatch Now</button>
+      </div>
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-002</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--green)"></div>Available</div>
+        <div class="amb-eta">📍 3.8 km away · ETA: ~9 min</div>
+        <button class="amb-btn amb-available" onclick="dispatchUnit('AMB-KOL-002')">Dispatch Now</button>
+      </div>
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-003</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--warn)"></div>En Route</div>
+        <div class="amb-eta">📍 On another call · ETA: N/A</div>
+        <button class="amb-btn amb-busy" disabled>Unavailable</button>
+      </div>
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-004</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--green)"></div>Available</div>
+        <div class="amb-eta">📍 1.5 km away · ETA: ~4 min</div>
+        <button class="amb-btn amb-available" onclick="dispatchUnit('AMB-KOL-004')">Dispatch Now</button>
+      </div>
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-005</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--warn)"></div>En Route</div>
+        <div class="amb-eta">📍 Returning to base</div>
+        <button class="amb-btn amb-busy" disabled>Unavailable</button>
+      </div>
+      <div class="amb-card">
+        <div class="amb-id">AMB-KOL-006</div>
+        <div class="amb-status"><div class="amb-dot" style="background:var(--green)"></div>Available</div>
+        <div class="amb-eta">📍 4.2 km away · ETA: ~11 min</div>
+        <button class="amb-btn amb-available" onclick="dispatchUnit('AMB-KOL-006')">Dispatch Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== ANALYTICS ========== -->
+<div class="page" id="page-analytics">
+  <div class="dash-header">
+    <div class="dash-title">📈 Health Analytics</div>
+    <div class="dash-sub">24-hour trends · Sleep analysis · Risk history · Weekly report</div>
+  </div>
+  <div class="analytics-grid">
+    <div class="analytics-card">
+      <div class="chart-title">Heart Rate — 24 Hours</div>
+      <canvas id="hrTrendCanvas" class="trend-chart"></canvas>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--text2)">
+        <span>Min: <b style="color:var(--green)">58 BPM</b></span>
+        <span>Avg: <b style="color:var(--cyan)">71 BPM</b></span>
+        <span>Max: <b style="color:var(--warn)">88 BPM</b></span>
+      </div>
+    </div>
+    <div class="analytics-card">
+      <div class="chart-title">SpO₂ — 24 Hours</div>
+      <canvas id="spo2TrendCanvas" class="trend-chart"></canvas>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px;color:var(--text2)">
+        <span>Min: <b style="color:var(--warn)">94%</b></span>
+        <span>Avg: <b style="color:var(--cyan)">97.8%</b></span>
+        <span>Max: <b style="color:var(--green)">99%</b></span>
+      </div>
+    </div>
+    <div class="analytics-card">
+      <div class="chart-title">AI Risk Score — 7 Days</div>
+      <canvas id="riskTrendCanvas" class="trend-chart"></canvas>
+      <div style="margin-top:10px;font-size:12px;color:var(--text2)">Peak risk: <b style="color:var(--warn)">34%</b> (Yesterday 03:12 AM) · Avg: <b style="color:var(--green)">11%</b></div>
+    </div>
+    <div class="analytics-card">
+      <div class="chart-title">Sleep Quality — 7 Days</div>
+      <canvas id="sleepTrendCanvas" class="trend-chart"></canvas>
+      <div style="margin-top:10px;font-size:12px;color:var(--text2)">Avg score: <b style="color:var(--cyan)">83/100</b> · Best: <b style="color:var(--green)">91 (Mon)</b></div>
+    </div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+    <div class="analytics-card">
+      <div class="chart-title">Health Statistics Summary</div>
+      <div class="stat-row"><span class="stat-name">Total Monitoring Hours</span><span class="stat-val" style="color:var(--cyan)">48.3 hrs</span></div>
+      <div class="stat-row"><span class="stat-name">Alerts Triggered</span><span class="stat-val" style="color:var(--yellow)">2</span></div>
+      <div class="stat-row"><span class="stat-name">Average Sleep Duration</span><span class="stat-val" style="color:var(--green)">7.2 hrs</span></div>
+      <div class="stat-row"><span class="stat-name">SpO₂ Below 95% Events</span><span class="stat-val" style="color:var(--warn)">1 event</span></div>
+      <div class="stat-row"><span class="stat-name">Irregular HR Events</span><span class="stat-val" style="color:var(--green)">0</span></div>
+      <div class="stat-row"><span class="stat-name">Avg AI Risk Score</span><span class="stat-val" style="color:var(--green)">11%</span></div>
+      <div class="stat-row"><span class="stat-name">Caregiver Notifications</span><span class="stat-val" style="color:var(--cyan)">3</span></div>
+    </div>
+    <div class="analytics-card">
+      <div class="chart-title">Breathing Pattern Analysis</div>
+      <canvas id="breathCanvas" style="width:100%;height:100px;margin-bottom:12px"></canvas>
+      <div class="stat-row"><span class="stat-name">Avg Respiratory Rate</span><span class="stat-val" style="color:var(--teal)">15.8 /min</span></div>
+      <div class="stat-row"><span class="stat-name">Apnea Events Detected</span><span class="stat-val" style="color:var(--green)">0</span></div>
+      <div class="stat-row"><span class="stat-name">Breathing Irregularity</span><span class="stat-val" style="color:var(--green)">0.04%</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SETTINGS ========== -->
+<div class="page" id="page-settings">
+  <div class="dash-header">
+    <div class="dash-title">⚙️ System Settings</div>
+    <div class="dash-sub">Configure thresholds, alerts, and device preferences</div>
+  </div>
+  <div class="settings-grid">
+    <div class="settings-card">
+      <div class="settings-title">🔔 Alert Configuration</div>
+      <div class="setting-row">
+        <div><div class="setting-label">Emergency SMS Alerts</div><div class="setting-desc">Send SMS when vitals go critical</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Auto Ambulance Dispatch</div><div class="setting-desc">Automatically call ambulance on stroke detection</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Night Mode (Silent Alerts)</div><div class="setting-desc">Vibrate only between 10PM–6AM</div></div>
+        <button class="toggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Cloud Backup</div><div class="setting-desc">Upload health data to Firebase</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+      <div class="setting-row">
+        <div><div class="setting-label">Doctor Auto-Notification</div><div class="setting-desc">Alert assigned neurologist on high risk</div></div>
+        <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-title">📊 Vital Thresholds</div>
+      <div class="threshold-row">
+        <span class="setting-label">Heart Rate Min (BPM)</span>
+        <input class="threshold-input" type="number" value="50">
+      </div>
+      <div class="threshold-row">
+        <span class="setting-label">Heart Rate Max (BPM)</span>
+        <input class="threshold-input" type="number" value="110">
+      </div>
+      <div class="threshold-row">
+        <span class="setting-label">SpO₂ Minimum (%)</span>
+        <input class="threshold-input" type="number" value="92">
+      </div>
+      <div class="threshold-row">
+        <span class="setting-label">Temperature Max (°C)</span>
+        <input class="threshold-input" type="number" value="38.0">
+      </div>
+      <div class="threshold-row">
+        <span class="setting-label">AI Risk Alert (%)</span>
+        <input class="threshold-input" type="number" value="60">
+      </div>
+      <div class="threshold-row">
+        <span class="setting-label">Tremor Threshold (g)</span>
+        <input class="threshold-input" type="number" value="0.5">
+      </div>
+      <div style="margin-top:16px">
+        <button class="btn btn-primary" onclick="showToast('✅','Settings Saved','Thresholds updated successfully.','success')">Save Thresholds</button>
+      </div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-title">📡 Device Information</div>
+      <div class="stat-row"><span class="stat-name">Device ID</span><span class="stat-val" style="color:var(--cyan)">NP-PL-04-2025</span></div>
+      <div class="stat-row"><span class="stat-name">Firmware Version</span><span class="stat-val" style="color:var(--text2)">v2.4.1</span></div>
+      <div class="stat-row"><span class="stat-name">WiFi Signal</span><span class="stat-val" style="color:var(--green)">-42 dBm (Excellent)</span></div>
+      <div class="stat-row"><span class="stat-name">Battery Level</span><span class="stat-val" style="color:var(--green)">87%</span></div>
+      <div class="stat-row"><span class="stat-name">Sensor Status</span><span class="stat-val" style="color:var(--green)">All OK ✓</span></div>
+      <div class="stat-row"><span class="stat-name">Last Calibration</span><span class="stat-val" style="color:var(--text2)">01 Apr 2026</span></div>
+      <div class="stat-row"><span class="stat-name">Uptime</span><span class="stat-val" style="color:var(--cyan)" id="uptime-val">02:14:31</span></div>
+    </div>
+    <div class="settings-card">
+      <div class="settings-title">👤 Patient Profile</div>
+      <div class="stat-row"><span class="stat-name">Name</span><span class="stat-val">Ramesh Kumar</span></div>
+      <div class="stat-row"><span class="stat-name">Age</span><span class="stat-val">68</span></div>
+      <div class="stat-row"><span class="stat-name">Blood Group</span><span class="stat-val" style="color:var(--red2)">B+</span></div>
+      <div class="stat-row"><span class="stat-name">Conditions</span><span class="stat-val" style="color:var(--warn)">Hypertension</span></div>
+      <div class="stat-row"><span class="stat-name">Medications</span><span class="stat-val" style="color:var(--text2)">Amlodipine 5mg</span></div>
+      <div class="stat-row"><span class="stat-name">Emergency Contact</span><span class="stat-val" style="color:var(--cyan)">Priya Kumar</span></div>
+      <div style="margin-top:16px;display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="showToast('✅','Profile Saved','Patient profile updated.','success')">Update Profile</button>
+        <button class="btn btn-outline" onclick="showToast('📄','Report Generated','PDF report ready for download.','success')">Export Report</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="dispatchModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div style="font-size:32px;margin-bottom:10px">🚑</div>
+    <div class="modal-title" id="modal-title">Ambulance Dispatch</div>
+    <div class="modal-sub" id="modal-sub">Initiating emergency ambulance dispatch...</div>
+    <div class="dispatch-steps" id="dispatch-steps">
+      <div class="dispatch-step done"><div class="step-icon">✅</div>Location transmitted to dispatch center</div>
+      <div class="dispatch-step active"><div class="step-icon" style="animation:blink 1s infinite">🔄</div>Identifying nearest available unit...</div>
+      <div class="dispatch-step pending"><div class="step-icon">⏳</div>Ambulance assigned & en route</div>
+      <div class="dispatch-step pending"><div class="step-icon">⏳</div>Hospital pre-alert sent</div>
+      <div class="dispatch-step pending"><div class="step-icon">⏳</div>ETA confirmed</div>
+    </div>
+    <div id="modal-eta" style="margin-top:16px;text-align:center;display:none">
+      <div style="font-family:'Syne',sans-serif;font-weight:800;font-size:28px;color:var(--green)">ETA: ~6 minutes</div>
+      <div style="font-size:13px;color:var(--text2);margin-top:4px">AMB-KOL-001 dispatched · Tracking active</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-icon" id="toast-icon">✅</div>
+  <div>
+    <div class="toast-title" id="toast-title">Success</div>
+    <div class="toast-msg" id="toast-msg">Action completed.</div>
+  </div>
+</div>
+
+<script>
+// ===================== CLOCK =====================
+function updateClock(){
+  const now = new Date();
+  document.getElementById('clock').textContent = now.toLocaleTimeString();
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===================== NAVIGATION =====================
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const idx = ['dashboard','emergency','hospitals','analytics','settings'].indexOf(id);
+  document.querySelectorAll('.nav-btn')[idx].classList.add('active');
+  if(id==='analytics') setTimeout(drawTrendCharts, 100);
+  if(id==='hospitals') setTimeout(drawMapCanvas, 100);
+}
+
+// ===================== VITALS SIMULATION =====================
+let vitalState = {
+  hr: 72, spo2: 98, br: 16, mv: 0.2, temp: 36.8, tr: 0.01,
+  hrHistory: [], spo2History: [], brHistory: [], mvHistory: [], tempHistory: [], trHistory: [],
+  risk: 12, riskLabel: 'LOW', riskColor: 'var(--green)',
+  mode: 'normal', // 'normal' | 'warning' | 'stroke'
+  alertTimer: 0, uptime: 0
+};
+
+// Init histories
+for(let i=0;i<60;i++){
+  vitalState.hrHistory.push(70+Math.random()*6-3);
+  vitalState.spo2History.push(97+Math.random()*2);
+  vitalState.brHistory.push(15+Math.random()*2);
+  vitalState.mvHistory.push(0.1+Math.random()*0.2);
+  vitalState.tempHistory.push(36.7+Math.random()*0.2);
+  vitalState.trHistory.push(0.01+Math.random()*0.01);
+}
+
+let ecgPhase = 0;
+let plethPhase = 0;
+let strokeSimTimeout = null;
+let strokeActive = false;
+
+function clamp(v,mn,mx){return Math.max(mn,Math.min(mx,v))}
+function lerp(a,b,t){return a+(b-a)*t}
+
+function updateVitals(){
+  const s = vitalState;
+  let hr = s.hr, spo2 = s.spo2, br = s.br, mv = s.mv, temp = s.temp, tr = s.tr;
+
+  if(s.mode === 'normal'){
+    hr = clamp(hr + (Math.random()-0.5)*2, 58, 100);
+    spo2 = clamp(spo2 + (Math.random()-0.5)*0.3, 95, 100);
+    br = clamp(br + (Math.random()-0.5)*0.5, 12, 20);
+    mv = clamp(mv + (Math.random()-0.5)*0.05, 0.05, 0.4);
+    temp = clamp(temp + (Math.random()-0.5)*0.05, 36.5, 37.2);
+    tr = clamp(tr + (Math.random()-0.5)*0.005, 0.005, 0.05);
+    s.risk = clamp(s.risk + (Math.random()-0.5)*2, 5, 25);
+    s.riskLabel = 'LOW'; s.riskColor = 'var(--green)';
+  } else if(s.mode === 'warning'){
+    hr = clamp(hr + (Math.random()*3), 90, 130);
+    spo2 = clamp(spo2 - Math.random()*0.5, 90, 96);
+    br = clamp(br + Math.random(), 18, 30);
+    mv = clamp(mv + Math.random()*0.1, 0.3, 1.0);
+    temp = clamp(temp + Math.random()*0.05, 37.0, 38.0);
+    tr = clamp(tr + Math.random()*0.02, 0.05, 0.3);
+    s.risk = clamp(s.risk + 3, 45, 65);
+    s.riskLabel = 'ELEVATED'; s.riskColor = 'var(--warn)';
+  } else if(s.mode === 'stroke'){
+    hr = clamp(hr + (Math.random()-0.3)*8, 100, 160);
+    spo2 = clamp(spo2 - Math.random()*1.5, 80, 92);
+    br = clamp(br + (Math.random()-0.2)*3, 4, 35);
+    mv = clamp(mv + Math.random()*0.5, 0.8, 3.0);
+    temp = clamp(temp + Math.random()*0.1, 37.5, 39.0);
+    tr = clamp(tr + Math.random()*0.1, 0.3, 1.5);
+    s.risk = clamp(s.risk + 5, 75, 98);
+    s.riskLabel = 'CRITICAL'; s.riskColor = 'var(--danger)';
+  }
+
+  s.hr = hr; s.spo2 = spo2; s.br = br; s.mv = mv; s.temp = temp; s.tr = tr;
+  s.hrHistory.push(hr); if(s.hrHistory.length>60) s.hrHistory.shift();
+  s.spo2History.push(spo2); if(s.spo2History.length>60) s.spo2History.shift();
+  s.brHistory.push(br); if(s.brHistory.length>60) s.brHistory.shift();
+  s.mvHistory.push(mv); if(s.mvHistory.length>60) s.mvHistory.shift();
+  s.tempHistory.push(temp); if(s.tempHistory.length>60) s.tempHistory.shift();
+  s.trHistory.push(tr); if(s.trHistory.length>60) s.trHistory.shift();
+
+  // Update DOM
+  const getColor = (mode) => mode==='stroke'?'var(--danger)':mode==='warning'?'var(--warn)':'var(--green)';
+  const c = getColor(s.mode);
+
+  document.getElementById('v-hr').textContent = Math.round(hr);
+  document.getElementById('v-spo2').textContent = Math.round(spo2);
+  document.getElementById('v-br').textContent = Math.round(br);
+  document.getElementById('v-mv').textContent = mv.toFixed(2);
+  document.getElementById('v-temp').textContent = temp.toFixed(1);
+  document.getElementById('v-tr').textContent = tr.toFixed(3);
+
+  // Status dots
+  const statusDots = ['vs-hr','vs-spo2','vs-br','vs-mv','vs-temp','vs-tr'];
+  statusDots.forEach(id=>{
+    const el = document.getElementById(id);
+    if(el){el.style.background=c;el.style.boxShadow=`0 0 6px ${c}`}
+  });
+
+  // Risk
+  document.getElementById('risk-pct').textContent = Math.round(s.risk)+'%';
+  document.getElementById('risk-pct').style.color = s.riskColor;
+  document.getElementById('risk-label-text').textContent = s.riskLabel;
+  document.getElementById('risk-label-text').style.color = s.riskColor;
+  document.getElementById('risk-fill').style.width = s.risk+'%';
+
+  // AI factors
+  document.getElementById('f-hr').textContent = s.mode==='stroke'?'Irregular':s.mode==='warning'?'Elevated':'Normal';
+  document.getElementById('f-hr').style.color = c;
+  document.getElementById('f-o2').textContent = Math.round(spo2)+'%';
+  document.getElementById('f-o2').style.color = spo2<92?'var(--danger)':spo2<95?'var(--warn)':'var(--green)';
+  document.getElementById('f-mv').textContent = mv>1?'High':mv>0.5?'Elevated':'Low';
+  document.getElementById('f-mv').style.color = c;
+  document.getElementById('f-br').textContent = br>25||br<10?'Abnormal':br>18?'Elevated':'Steady';
+  document.getElementById('f-br').style.color = c;
+
+  // Trend labels
+  document.getElementById('vt-hr').textContent = s.mode==='stroke'?'⚠️ CRITICAL · Rapid change':s.mode==='warning'?'↑ Rising · Monitor closely':'↔ Stable · Normal range 60–100';
+  document.getElementById('vt-spo2').textContent = spo2<92?'🔴 CRITICAL · Oxygen dropping':spo2<95?'⚠️ Below threshold':'↔ Stable · Normal ≥ 95%';
+  document.getElementById('vt-br').textContent = s.mode==='stroke'?'⚠️ CRITICAL · Irregular breathing':'↔ Stable · Normal 12–20';
+
+  // Overall badge
+  const badge = document.getElementById('overall-status-badge');
+  if(s.mode==='stroke'){badge.textContent='🔴 STROKE ALERT';badge.className='badge badge-danger';}
+  else if(s.mode==='warning'){badge.textContent='⚠️ Elevated Risk';badge.className='badge badge-warn';}
+  else{badge.textContent='✅ All Normal';badge.className='badge badge-safe';}
+
+  // Emergency page
+  document.getElementById('ea-hr').textContent = Math.round(hr);
+  document.getElementById('ea-spo2').textContent = Math.round(spo2)+'%';
+  document.getElementById('ea-br').textContent = Math.round(br);
+  document.getElementById('ea-temp').textContent = temp.toFixed(1)+'°C';
+  document.getElementById('ea-mv').textContent = mv.toFixed(2)+'g';
+  document.getElementById('ea-risk').textContent = Math.round(s.risk)+'%';
+  document.getElementById('ea-risk').style.color = s.riskColor;
+
+  // Strip danger classes
+  const vss = ['vs1','vs2','vs3','vs4','vs5','vs6'];
+  if(s.mode==='stroke'){vss.forEach(id=>document.getElementById(id).classList.add('danger'))}
+  else if(s.mode==='warning'){
+    document.getElementById('vs1').classList.add('warn');
+    document.getElementById('vs2').classList.add('warn');
+    vss.slice(2).forEach(id=>document.getElementById(id).classList.remove('danger','warn'));
+  } else {
+    vss.forEach(id=>{document.getElementById(id).classList.remove('danger','warn')});
+  }
+
+  // Alert box
+  const abox = document.getElementById('alert-box');
+  const aicon = document.getElementById('alert-icon');
+  const atitle = document.getElementById('alert-title');
+  const adesc = document.getElementById('alert-desc');
+  if(s.mode==='stroke'){
+    abox.style.borderColor='rgba(255,58,92,0.5)';abox.style.background='rgba(255,58,92,0.08)';
+    aicon.textContent='🚨';aicon.style.background='linear-gradient(135deg,var(--red),var(--orange))';aicon.style.animation='';
+    atitle.textContent='⚠️ STROKE ALERT DETECTED';atitle.style.color='var(--danger)';
+    adesc.textContent='Critical vitals detected. Emergency contacts notified. Ambulance dispatched.';
+  } else if(s.mode==='warning'){
+    abox.style.borderColor='rgba(255,214,0,0.4)';abox.style.background='rgba(255,214,0,0.06)';
+    aicon.textContent='⚠️';aicon.style.background='linear-gradient(135deg,var(--warn),var(--orange))';aicon.style.animation='none';
+    atitle.textContent='Warning: Elevated Vitals';atitle.style.color='var(--warn)';
+    adesc.textContent='SpO₂ and heart rate showing abnormal patterns. Monitoring closely.';
+  } else {
+    abox.style.borderColor='rgba(0,255,159,0.3)';abox.style.background='rgba(0,255,159,0.05)';
+    aicon.textContent='✅';aicon.style.background='linear-gradient(135deg,var(--green),var(--cyan))';aicon.style.animation='none';
+    atitle.textContent='All Systems Normal';atitle.style.color='var(--green)';
+    adesc.textContent='Patient vitals are within safe range. No stroke indicators detected.';
+  }
+
+  drawSparklines();
+}
+
+setInterval(updateVitals, 1000);
+
+// ===================== SPARKLINES =====================
+function drawSparkline(canvasId, data, color){
+  const cv = document.getElementById(canvasId);
+  if(!cv) return;
+  cv.width = cv.offsetWidth; cv.height = cv.offsetHeight;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const mn = Math.min(...data), mx = Math.max(...data), range = mx-mn||1;
+  const pts = data.slice(-40);
+  const w = cv.width/(pts.length-1);
+  ctx.beginPath();
+  pts.forEach((v,i)=>{
+    const x = i*w;
+    const y = cv.height - ((v-mn)/range)*(cv.height-4)-2;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  const grad = ctx.createLinearGradient(0,0,cv.width,0);
+  grad.addColorStop(0,color+'55');grad.addColorStop(1,color);
+  ctx.strokeStyle = grad; ctx.lineWidth=2; ctx.stroke();
+}
+
+function drawSparklines(){
+  const s = vitalState;
+  const c = s.mode==='stroke'?'#ff3a5c':s.mode==='warning'?'#ffd600':'';
+  drawSparkline('sparkHR', s.hrHistory, c||'#ff6b6b');
+  drawSparkline('sparkSPO2', s.spo2History, c||'#00c8ff');
+  drawSparkline('sparkBR', s.brHistory, c||'#00ffcc');
+  drawSparkline('sparkMV', s.mvHistory, c||'#ff7a00');
+  drawSparkline('sparkTEMP', s.tempHistory, c||'#ffd600');
+  drawSparkline('sparkTR', s.trHistory, c||'#a855f7');
+}
+
+// ===================== ECG =====================
+const ecgCanvas = document.getElementById('ecgCanvas');
+function drawECG(){
+  if(!ecgCanvas) return;
+  const W = ecgCanvas.parentElement.offsetWidth - 40;
+  const H = 100;
+  ecgCanvas.width = W; ecgCanvas.height = H;
+  const ctx = ecgCanvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='rgba(0,200,255,0.05)';ctx.lineWidth=1;
+  for(let x=0;x<W;x+=20){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+  for(let y=0;y<H;y+=20){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  const isStroke = vitalState.mode==='stroke';
+  const isWarn = vitalState.mode==='warning';
+  const color = isStroke?'#ff3a5c':isWarn?'#ffd600':'#00ff9f';
+
+  // Draw ECG wave
+  ctx.beginPath();
+  ctx.strokeStyle = color; ctx.lineWidth = 2;
+  const pts = W;
+  let startX = ecgPhase % W;
+
+  for(let x=0;x<pts;x++){
+    const px = (startX - pts + x + W*2) % W;
+    const t = px / W;
+    const period = isStroke ? 0.08 + Math.random()*0.05 : 0.1;
+    const pos = (t % period)/period;
+    let y = H/2;
+    if(!isStroke){
+      if(pos<0.1) y = H/2 - 5*Math.sin(pos/0.1*Math.PI);
+      else if(pos<0.15) y = H/2 + 8*Math.sin((pos-0.1)/0.05*Math.PI);
+      else if(pos<0.2) y = H/2 - 35*Math.sin((pos-0.15)/0.05*Math.PI);
+      else if(pos<0.25) y = H/2 + 15*Math.sin((pos-0.2)/0.05*Math.PI);
+      else if(pos<0.4) y = H/2 - 8*Math.sin((pos-0.25)/0.15*Math.PI*2);
+    } else {
+      // Irregular stroke ECG
+      if(pos<0.15) y = H/2 - 40*Math.sin(pos/0.15*Math.PI) + (Math.random()-0.5)*10;
+      else if(pos<0.25) y = H/2 + 20*Math.sin((pos-0.15)/0.1*Math.PI);
+      else y = H/2 + (Math.random()-0.5)*8;
+    }
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+
+  // Glow
+  ctx.shadowColor=color;ctx.shadowBlur=6;
+  ctx.stroke();
+  ctx.shadowBlur=0;
+
+  ecgPhase += isStroke?4:3;
+}
+
+// ===================== PLETH =====================
+const plethCanvas = document.getElementById('plethCanvas');
+function drawPleth(){
+  if(!plethCanvas) return;
+  const W = plethCanvas.parentElement.offsetWidth - 40;
+  const H = 100;
+  plethCanvas.width = W; plethCanvas.height = H;
+  const ctx = plethCanvas.getContext('2d');
+  ctx.clearRect(0,0,W,H);
+
+  const isStroke = vitalState.mode==='stroke';
+  const color = isStroke?'#ff3a5c':'#00c8ff';
+
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,color+'40'); grad.addColorStop(1,'transparent');
+
+  ctx.beginPath();
+  for(let x=0;x<W;x++){
+    const t = (x/W * 3 + plethPhase/100) % 1;
+    const y = H/2 - (isStroke? 20+Math.sin(t*Math.PI*2)*15+(Math.random()-0.5)*10 : 25*Math.sin(t*Math.PI*2)*Math.sin(t*Math.PI));
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,H); ctx.lineTo(0,H); ctx.closePath();
+  ctx.fillStyle=grad; ctx.fill();
+
+  ctx.beginPath();
+  for(let x=0;x<W;x++){
+    const t = (x/W * 3 + plethPhase/100) % 1;
+    const y = H/2 - (isStroke? 20+Math.sin(t*Math.PI*2)*15+(Math.random()-0.5)*5 : 25*Math.sin(t*Math.PI*2)*Math.sin(t*Math.PI));
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle=color; ctx.lineWidth=2.5;
+  ctx.shadowColor=color; ctx.shadowBlur=8;
+  ctx.stroke(); ctx.shadowBlur=0;
+
+  plethPhase++;
+}
+
+// Pressure Map
+function drawPressureMap(){
+  const cv = document.getElementById('pressureMap');
+  if(!cv) return;
+  cv.width = cv.offsetWidth; cv.height = 120;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const W=cv.width,H=cv.height;
+
+  // Grid cells
+  const cols=8,rows=4,cw=W/cols,ch=H/rows;
+  const pressureMap = [
+    [0,0,0.1,0.3,0.3,0.1,0,0],
+    [0,0.2,0.6,0.9,0.9,0.6,0.2,0],
+    [0,0.1,0.4,0.7,0.7,0.4,0.1,0],
+    [0,0,0.1,0.2,0.2,0.1,0,0],
+  ];
+
+  pressureMap.forEach((row,r)=>row.forEach((val,c)=>{
+    const variation = val + (Math.random()-0.5)*0.05*val;
+    const alpha = Math.max(0,Math.min(1,variation));
+    if(alpha<0.05){ctx.fillStyle='rgba(255,255,255,0.02)';}
+    else if(alpha<0.3){ctx.fillStyle=`rgba(0,200,255,${alpha*0.6})`;}
+    else if(alpha<0.7){ctx.fillStyle=`rgba(0,255,159,${alpha*0.6})`;}
+    else{ctx.fillStyle=`rgba(255,214,0,${alpha*0.5})`;}
+    ctx.fillRect(c*cw+1,r*ch+1,cw-2,ch-2);
+    ctx.strokeStyle='rgba(0,200,255,0.1)';ctx.lineWidth=0.5;
+    ctx.strokeRect(c*cw,r*ch,cw,ch);
+  }));
+}
+
+function animateLoop(){
+  drawECG();
+  drawPleth();
+  if(Math.random()<0.1) drawPressureMap();
+  requestAnimationFrame(animateLoop);
+}
+animateLoop();
+
+// ===================== TREND CHARTS =====================
+function drawLineChart(canvasId, data, color, minV, maxV){
+  const cv = document.getElementById(canvasId);
+  if(!cv) return;
+  cv.width = cv.offsetWidth; cv.height = 140;
+  const ctx = cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+
+  // Grid
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=H/4*i;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+
+  // Fill
+  const grad=ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,color+'30');grad.addColorStop(1,'transparent');
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x=i/(data.length-1)*W;
+    const y=H-((v-minV)/(maxV-minV))*(H-10)-5;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();
+  ctx.fillStyle=grad;ctx.fill();
+
+  ctx.beginPath();
+  data.forEach((v,i)=>{
+    const x=i/(data.length-1)*W;
+    const y=H-((v-minV)/(maxV-minV))*(H-10)-5;
+    i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  });
+  ctx.strokeStyle=color;ctx.lineWidth=2;
+  ctx.shadowColor=color;ctx.shadowBlur=6;
+  ctx.stroke();ctx.shadowBlur=0;
+}
+
+function drawTrendCharts(){
+  const hours=24;
+  const hrData=Array.from({length:hours},(_,i)=>65+Math.sin(i/3)*8+Math.random()*6);
+  const spo2Data=Array.from({length:hours},(_,i)=>97+Math.sin(i/4)*1.5+Math.random()*0.5);
+  const riskData=Array.from({length:7},(_,i)=>[8,12,15,34,10,18,12][i]);
+  const sleepData=Array.from({length:7},(_,i)=>[85,78,91,82,88,76,87][i]);
+
+  drawLineChart('hrTrendCanvas',hrData,'#ff6b6b',50,110);
+  drawLineChart('spo2TrendCanvas',spo2Data,'#00c8ff',90,100);
+  drawLineChart('riskTrendCanvas',riskData,'#a855f7',0,100);
+  drawLineChart('sleepTrendCanvas',sleepData,'#00ffcc',50,100);
+  drawBreathChart();
+}
+
+function drawBreathChart(){
+  const cv = document.getElementById('breathCanvas');
+  if(!cv) return;
+  cv.width = cv.offsetWidth; cv.height = 100;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  const W=cv.width,H=cv.height;
+  ctx.beginPath();
+  for(let x=0;x<W;x++){
+    const t=x/W*8;
+    const y=H/2-25*Math.sin(t*Math.PI*2)*0.8-5*Math.sin(t*Math.PI*6)*0.2;
+    x===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+  }
+  ctx.strokeStyle='#00ffcc';ctx.lineWidth=2;
+  ctx.shadowColor='#00ffcc';ctx.shadowBlur=6;
+  ctx.stroke();ctx.shadowBlur=0;
+}
+
+function drawMapCanvas(){
+  const cv = document.getElementById('mapCanvas');
+  if(!cv) return;
+  cv.width=cv.offsetWidth; cv.height=cv.offsetHeight;
+  const ctx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+
+  // roads
+  ctx.strokeStyle='rgba(0,200,255,0.15)';ctx.lineWidth=1.5;
+  [[0,H*0.4,W,H*0.45],[0,H*0.65,W,H*0.7],[W*0.3,0,W*0.32,H],[W*0.65,0,W*0.67,H]].forEach(([x1,y1,x2,y2])=>{
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+  });
+
+  // Hospitals
+  const hosps=[
+    {x:0.32,y:0.4,c:'#00c8ff',n:'SSKM'},{x:0.65,y:0.35,c:'#a855f7',n:'Apollo'},
+    {x:0.2,y:0.65,c:'#00c8ff',n:'RG Kar'},{x:0.8,y:0.7,c:'#a855f7',n:'Fortis'},
+    {x:0.5,y:0.8,c:'#00c8ff',n:'NRS'},{x:0.85,y:0.45,c:'#a855f7',n:'AMRI'},
+  ];
+  hosps.forEach(h=>{
+    ctx.beginPath();ctx.arc(W*h.x,H*h.y,8,0,Math.PI*2);
+    ctx.fillStyle=h.c+'33';ctx.fill();
+    ctx.strokeStyle=h.c;ctx.lineWidth=2;ctx.stroke();
+    ctx.fillStyle=h.c;ctx.font='10px JetBrains Mono';ctx.textAlign='center';
+    ctx.fillText(h.n,W*h.x,H*h.y+22);
+    ctx.beginPath();ctx.arc(W*h.x,H*h.y,14,0,Math.PI*2);
+    ctx.strokeStyle=h.c+'44';ctx.lineWidth=1;ctx.stroke();
+  });
+
+  // You
+  ctx.beginPath();ctx.arc(W*0.32,H*0.55,10,0,Math.PI*2);
+  ctx.fillStyle='rgba(255,58,92,0.3)';ctx.fill();
+  ctx.strokeStyle='#ff3a5c';ctx.lineWidth=2.5;ctx.stroke();
+  ctx.fillStyle='#ff3a5c';ctx.font='10px sans-serif';ctx.textAlign='center';
+  ctx.fillText('📍 YOU',W*0.32,H*0.55+24);
+}
+
+// ===================== UPTIME =====================
+let uptimeSec = 8071;
+setInterval(()=>{
+  uptimeSec++;
+  const h=Math.floor(uptimeSec/3600),m=Math.floor((uptimeSec%3600)/60),s=uptimeSec%60;
+  const str=`${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const el=document.getElementById('uptime-val');if(el)el.textContent=str;
+  vitalState.alertTimer++;
+  const at=document.getElementById('alert-timer');
+  if(at){
+    const am=Math.floor(vitalState.alertTimer/60),as=vitalState.alertTimer%60;
+    at.textContent=`${String(am).padStart(2,'0')}:${String(as).padStart(2,'0')}`;
+  }
+},1000);
+
+// ===================== TOAST =====================
+let toastTimeout;
+function showToast(icon,title,msg,type='success'){
+  const t=document.getElementById('toast');
+  document.getElementById('toast-icon').textContent=icon;
+  document.getElementById('toast-title').textContent=title;
+  document.getElementById('toast-msg').textContent=msg;
+  t.className='toast show '+(type==='danger'?'danger':'success');
+  clearTimeout(toastTimeout);
+  toastTimeout=setTimeout(()=>t.classList.remove('show'),4000);
+}
+
+// ===================== ACTIONS =====================
+function makeCall(name){showToast('📞','Calling '+name,'Initiating emergency call...','success')}
+function sendSMS(name){
+  const msg = `STROKE ALERT: Patient Ramesh Kumar needs immediate assistance. HR: ${Math.round(vitalState.hr)} BPM, SpO₂: ${Math.round(vitalState.spo2)}%. NeuroPillow AI System.`;
+  showToast('💬','SMS Sent to '+name,'Alert message dispatched.','success');
+  addNotification('ALERT','Emergency SMS sent to '+name+'. Patient vitals shared.');
+}
+
+function triggerEmergency(){
+  vitalState.mode='stroke';
+  vitalState.alertTimer=0;
+  addEventLog('danger','STROKE ALERT triggered manually');
+  addNotification('🔴 STROKE','Emergency alert activated. All contacts being notified. Ambulance dispatched.');
+  showToast('🚨','EMERGENCY ALERT TRIGGERED','All contacts notified. Ambulance dispatched!','danger');
+  setTimeout(()=>{
+    sendSMS('Priya Kumar');
+    sendSMS('Dr. Arjun Bose');
+  },500);
+  setTimeout(()=>{
+    if(vitalState.mode==='stroke'){vitalState.mode='warning';}
+  },15000);
+}
+
+function filterHosp(btn,type){
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.hosp-card').forEach(c=>{
+    if(type==='all'){c.style.display='block';}
+    else if(type==='govt'){c.style.display=c.dataset.type==='govt'?'block':'none';}
+    else if(type==='pvt'){c.style.display=c.dataset.type==='pvt'?'block':'none';}
+    else if(type==='stroke'){c.style.display=c.dataset.stroke?'block':'none';}
+    else if(type==='beds'){c.style.display='block';}
+  });
+}
+
+function dispatchAmbulance(hosp){showDispatchModal(hosp);}
+function dispatchUnit(unit){
+  showToast('🚑',unit+' Dispatched','Unit en route. ETA ~6 minutes.','success');
+  addNotification('DISPATCH',unit+' dispatched to patient location. Tracking active.');
+}
+
+let dispatchInterval;
+function showDispatchModal(hosp){
+  const modal = document.getElementById('dispatchModal');
+  document.getElementById('modal-title').textContent = hosp ? `Dispatching to ${hosp}` : 'Ambulance Dispatch';
+  document.getElementById('modal-sub').textContent = hosp ? `Initiating emergency dispatch to ${hosp}...` : 'Initiating emergency ambulance dispatch...';
+  document.getElementById('modal-eta').style.display='none';
+  const steps = document.querySelectorAll('.dispatch-step');
+  steps[0].className='dispatch-step done';
+  steps[1].className='dispatch-step active';
+  steps[2].className='dispatch-step pending';
+  steps[3].className='dispatch-step pending';
+  steps[4].className='dispatch-step pending';
+  modal.classList.add('open');
+  let s=1;
+  clearInterval(dispatchInterval);
+  dispatchInterval=setInterval(()=>{
+    s++;
+    if(s<steps.length){
+      steps[s-1].className='dispatch-step done';
+      steps[s].className='dispatch-step active';
+    } else {
+      steps[steps.length-1].className='dispatch-step done';
+      document.getElementById('modal-eta').style.display='block';
+      clearInterval(dispatchInterval);
+    }
+  },1200);
+}
+function closeModal(){
+  document.getElementById('dispatchModal').classList.remove('open');
+  clearInterval(dispatchInterval);
+}
+
+function addEventLog(type,msg){
+  const log = document.getElementById('event-log');
+  const now = new Date().toLocaleTimeString('en-GB',{hour12:false});
+  const colors = {danger:'var(--red)',warn:'var(--warn)',info:'var(--cyan)',normal:'var(--green)'};
+  const item = document.createElement('div');
+  item.className='log-item';
+  item.innerHTML=`<span class="log-dot" style="background:${colors[type]||'var(--green)'}"></span><span class="log-time">${now}</span><span>${msg}</span>`;
+  log.insertBefore(item, log.firstChild);
+  if(log.children.length>8) log.removeChild(log.lastChild);
+}
+function addNotification(badge,text){
+  const list=document.getElementById('notif-log-list');
+  const now=new Date().toLocaleTimeString();
+  const isRed=badge.includes('STROKE')||badge.includes('🔴');
+  const item=document.createElement('div');item.className='notif-item';
+  item.innerHTML=`<span class="notif-badge" style="background:rgba(255,58,92,0.1);color:var(--${isRed?'danger':'warn'});border:1px solid rgba(255,58,92,0.2)">${badge}</span><div><div class="notif-text">${text}</div><div class="notif-time">Today ${now}</div></div>`;
+  list.insertBefore(item,list.firstChild);
+}
+
+// Auto warning simulation at t=30s
+setTimeout(()=>{
+  if(vitalState.mode==='normal'){
+    vitalState.mode='warning';
+    showToast('⚠️','Elevated Vitals Detected','SpO₂ dropping. Heart rate elevated.','danger');
+    addEventLog('warn','SpO₂ dropping — entering warning mode');
+    setTimeout(()=>{if(vitalState.mode==='warning')vitalState.mode='normal';},12000);
+  }
+},30000);
+
+// Initial draw
+setTimeout(()=>{drawPressureMap();drawSparklines();},200);
+</script>
+</body>
+</html>

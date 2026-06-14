@@ -1,0 +1,45 @@
+{
+  "feature_cols": [
+    "heartRate_bpm",
+    "spo2_pct",
+    "ir_raw",
+    "accel_x_g",
+    "accel_y_g",
+    "accel_z_g",
+    "gyro_x_dps",
+    "gyro_y_dps",
+    "gyro_z_dps",
+    "roll_deg",
+    "pitch_deg",
+    "tilt_g",
+    "pressure_hpa",
+    "altitude_m",
+    "bmp_temp_c",
+    "ambient_temp_c",
+    "object_temp_c",
+    "gsr_raw",
+    "gsr_conductance_us",
+    "mag_x_ut",
+    "mag_y_ut",
+    "mag_z_ut",
+    "heading_deg",
+    "stroke_risk_raw",
+    "hypoxia_index",
+    "gyro_energy",
+    "temp_delta",
+    "ir_norm",
+    "stress_index",
+    "postural_instability"
+  ],
+  "label_map": {
+    "0": "Normal",
+    "1": "Pre-Stroke",
+    "2": "Acute Stroke"
+  },
+  "best_model": "RandomForest",
+  "auc_scores": {
+    "RandomForest": 1.0,
+    "GradientBoosting": 1.0,
+    "XGBoost": 1.0
+  }
+}
